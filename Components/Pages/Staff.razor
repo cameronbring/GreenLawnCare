@@ -126,7 +126,7 @@ else
     <h2 class="h4 mt-4">Customer Records</h2>
     <table class="table bg-white align-middle">
         <thead>
-            <tr><th>Name</th><th>Type</th><th>Email</th><th>Properties</th><th>Bookings</th><th></th></tr>
+            <tr><th>Name</th><th>Type</th><th>Email</th><th>Phone</th><th>Properties</th><th>Bookings</th><th></th></tr>
         </thead>
         <tbody>
             @foreach (var cu in Svc.Customers)
@@ -137,12 +137,14 @@ else
                         <td><input class="form-control form-control-sm" @bind="custName" /></td>
                         <td>@cu.RoleName</td>
                         <td><input class="form-control form-control-sm" @bind="custEmail" /></td>
+                        <td><input class="form-control form-control-sm" @bind="custPhone" /></td>
                     }
                     else
                     {
                         <td>@cu.Name</td>
                         <td>@cu.RoleName</td>
                         <td>@cu.Email</td>
+                        <td>@cu.Phone</td>
                     }
                     <td class="small">
                         @foreach (var p in Svc.PropertiesFor(cu.Id))
@@ -270,17 +272,19 @@ else
     private int editingCustomerId;
     private string custName = "";
     private string custEmail = "";
+    private string custPhone = "";
 
     private void StartEditCustomer(User u)
     {
         editingCustomerId = u.Id;
         custName = u.Name;
         custEmail = u.Email;
+        custPhone = u.Phone;
     }
 
     private void SaveCustomer(int customerId)
     {
-        var error = Svc.UpdateCustomer(customerId, custName, custEmail);
+        var error = Svc.UpdateCustomer(customerId, custName, custEmail, custPhone);
         Show(error, "Customer record updated.");
         if (error is null) editingCustomerId = 0;
     }

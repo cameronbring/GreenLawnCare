@@ -89,6 +89,20 @@ public class LawnCareService
     public List<Property> PropertiesFor(int customerId) =>
         Properties.Where(p => p.CustomerId == customerId).ToList();
 
+    // REQ-1: customers update a property address
+    public string? UpdateProperty(int propertyId, int customerId, string address, string city)
+    {
+        var p = GetProperty(propertyId);
+        if (p is null || p.CustomerId != customerId) return "Property not found.";
+        if (string.IsNullOrWhiteSpace(address) || string.IsNullOrWhiteSpace(city))
+            return "Please enter the address and city.";
+        if (!InServiceArea(city))
+            return $"Sorry, {city} is outside our service area.";
+        p.Address = address.Trim();
+        p.City = city.Trim();
+        return null;
+    }
+
     public string? AddProperty(int customerId, string address, string city)
     {
         if (string.IsNullOrWhiteSpace(address) || string.IsNullOrWhiteSpace(city))
@@ -102,7 +116,7 @@ public class LawnCareService
     // UC-17: office staff view and edit customer records
     public List<User> Customers => Users.Where(u => u.IsCustomer).OrderBy(u => u.Name).ToList();
 
-    public string? UpdateCustomer(int customerId, string name, string email)
+    public string? UpdateCustomer(int customerId, string name, string email, string? phone = null)
     {
         var u = GetUser(customerId);
         if (u is null || !u.IsCustomer) return "Customer not found.";
@@ -112,6 +126,7 @@ public class LawnCareService
             return "Another account already uses that email.";
         u.Name = name.Trim();
         u.Email = email.Trim();
+        if (phone is not null) u.Phone = phone.Trim();
         return null;
     }
 
@@ -377,8 +392,8 @@ public class LawnCareService
     {
         Users.AddRange(new[]
         {
-            new User { Id = 1, Name = "Sarah Johnson", Email = "sarah.johnson@email.com", Role = Role.ResidentialCustomer },
-            new User { Id = 2, Name = "Fargo Mall", Email = "facilities@fargomall.com", Role = Role.CommercialCustomer },
+            new User { Id = 1, Name = "Sarah Johnson", Email = "sarah.johnson@email.com", Phone = "701-555-0142", Role = Role.ResidentialCustomer },
+            new User { Id = 2, Name = "Fargo Mall", Email = "facilities@fargomall.com", Phone = "701-555-0190", Role = Role.CommercialCustomer },
             new User { Id = 3, Name = "Olivia Martin", Email = "olivia@greenlawncare.com", Role = Role.OfficeStaff },
             new User { Id = 4, Name = "Mike Anderson", Email = "mike@greenlawncare.com", Role = Role.Manager },
             new User { Id = 5, Name = "Alex Lee", Email = "alex@greenlawncare.com", Role = Role.Administrator },

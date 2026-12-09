@@ -67,25 +67,62 @@ else
             </div>
         </div>
 
-        <!-- REQ-1: Properties and account settings -->
+        <!-- REQ-1: Contact information, properties, and account settings -->
         <div class="col-lg-5">
             <div class="card h-100">
-                <div class="card-header fw-bold">My Properties</div>
+                <div class="card-header fw-bold">My Account</div>
                 <div class="card-body">
-                    <ul>
-                        @foreach (var p in Svc.PropertiesFor(Me.Id))
+                    <h3 class="h6">Contact Information</h3>
+                    @if (editingContact)
+                    {
+                        <div class="mb-2"><label class="form-label small mb-0">Name</label><input class="form-control form-control-sm" @bind="contactName" /></div>
+                        <div class="mb-2"><label class="form-label small mb-0">Email</label><input class="form-control form-control-sm" @bind="contactEmail" /></div>
+                        <div class="mb-2"><label class="form-label small mb-0">Phone</label><input class="form-control form-control-sm" @bind="contactPhone" /></div>
+                        <button class="btn btn-sm btn-success me-1" @onclick="SaveContact">Save</button>
+                        <button class="btn btn-sm btn-secondary" @onclick="() => editingContact = false">Back</button>
+                    }
+                    else
+                    {
+                        <div class="small mb-2">
+                            <div>@Me.Name</div>
+                            <div>@Me.Email</div>
+                            <div>@(string.IsNullOrWhiteSpace(Me.Phone) ? "No phone number" : Me.Phone)</div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-secondary" @onclick="StartEditContact">Edit Contact Info</button>
+                    }
+
+                    <hr />
+                    <h3 class="h6">My Properties</h3>
+                    @foreach (var p in Svc.PropertiesFor(Me.Id))
+                    {
+                        if (editingPropertyId == p.Id)
                         {
-                            <li>@p.Address, @p.City</li>
+                            <div class="row g-1 mb-2">
+                                <div class="col-7"><input class="form-control form-control-sm" @bind="propAddress" /></div>
+                                <div class="col-5"><input class="form-control form-control-sm" @bind="propCity" /></div>
+                                <div class="col-12">
+                                    <button class="btn btn-sm btn-success me-1" @onclick="() => SaveProperty(p.Id)">Save</button>
+                                    <button class="btn btn-sm btn-secondary" @onclick="() => editingPropertyId = 0">Back</button>
+                                </div>
+                            </div>
                         }
-                    </ul>
+                        else
+                        {
+                            <div class="d-flex justify-content-between align-items-center mb-1 small">
+                                <span>@p.Address, @p.City</span>
+                                <button class="btn btn-sm btn-link p-0" @onclick="() => StartEditProperty(p)">Edit</button>
+                            </div>
+                        }
+                    }
                     @if (Me.Role == Role.CommercialCustomer)
                     {
-                        <div class="row g-2">
-                            <div class="col-7"><input class="form-control form-control-sm" placeholder="Address" @bind="newAddress" /></div>
+                        <div class="row g-2 mt-1">
+                            <div class="col-7"><input class="form-control form-control-sm" placeholder="New address" @bind="newAddress" /></div>
                             <div class="col-5"><input class="form-control form-control-sm" placeholder="City" @bind="newCity" /></div>
                         </div>
                         <button class="btn btn-sm btn-outline-success mt-2" @onclick="AddProperty">Add Property</button>
                     }
+
                     <hr />
                     <div class="form-check form-switch">
                         <input class="form-check-input" type="checkbox" id="autopay" @bind="Me.AutoPay" />
@@ -292,6 +329,15 @@ else
     private string newAddress = "";
     private string newCity = "Fargo";
 
+    // contact info and property editing (REQ-1)
+    private bool editingContact;
+    private string contactName = "";
+    private string contactEmail = "";
+    private string contactPhone = "";
+    private int editingPropertyId;
+    private string propAddress = "";
+    private string propCity = "";
+
     // change booking
     private int editingId;
     private DateTime editDate;
@@ -335,6 +381,38 @@ else
         var error = Svc.AddProperty(Me.Id, newAddress, newCity);
         Show(error, "Property added.");
         if (error is null) newAddress = "";
+    }
+
+    private void StartEditContact()
+    {
+        if (Me is null) return;
+        editingContact = true;
+        contactName = Me.Name;
+        contactEmail = Me.Email;
+        contactPhone = Me.Phone;
+    }
+
+    private void SaveContact()
+    {
+        if (Me is null) return;
+        var error = Svc.UpdateCustomer(Me.Id, contactName, contactEmail, contactPhone);
+        Show(error, "Contact information updated.");
+        if (error is null) editingContact = false;
+    }
+
+    private void StartEditProperty(Property p)
+    {
+        editingPropertyId = p.Id;
+        propAddress = p.Address;
+        propCity = p.City;
+    }
+
+    private void SaveProperty(int propertyId)
+    {
+        if (Me is null) return;
+        var error = Svc.UpdateProperty(propertyId, Me.Id, propAddress, propCity);
+        Show(error, "Property address updated.");
+        if (error is null) editingPropertyId = 0;
     }
 
     private void StartEdit(Booking b)
