@@ -16,6 +16,7 @@ public class LawnCareService
     public List<Invoice> Invoices { get; } = new();
     public List<Review> Reviews { get; } = new();
     public List<ServiceClaim> Claims { get; } = new();
+    public List<Message> Messages { get; } = new();
 
     // The logged-in user (simplified log in for the demo, UC-04)
     public User? CurrentUser { get; set; }
@@ -309,6 +310,24 @@ public class LawnCareService
         c.ResolvedBy = CurrentUser?.Name;
     }
 
+    // ---------- REQ-8 / UC-14: Messages between customer and crew ----------
+    public List<Message> MessagesFor(int bookingId) =>
+        Messages.Where(m => m.BookingId == bookingId).OrderBy(m => m.SentAt).ToList();
+
+    public string? SendMessage(int bookingId, int senderId, string text)
+    {
+        var b = GetBooking(bookingId);
+        if (b is null) return "Job not found.";
+        if (b.CrewMemberId is null) return "A crew member has not been assigned to this job yet.";
+        var isCustomer = CustomerIdForBooking(b) == senderId;
+        var isCrew = b.CrewMemberId == senderId;
+        if (!isCustomer && !isCrew) return "Only the customer and the assigned crew member can message about this job.";
+        if (string.IsNullOrWhiteSpace(text)) return "Please type a message.";
+
+        Messages.Add(new Message { Id = NextId(), BookingId = bookingId, SenderId = senderId, Text = text.Trim(), SentAt = DateTime.Now });
+        return null;
+    }
+
     // ---------- REQ-6: Administrative Management ----------
     public void ToggleUser(int userId)
     {
@@ -362,6 +381,13 @@ public class LawnCareService
         {
             new Invoice { Id = 41, BookingId = 35, CustomerId = 1, Amount = PriceFor(21, "Standard"), DueDate = today.AddDays(11) },
             new Invoice { Id = 42, BookingId = 36, CustomerId = 2, Amount = PriceFor(25, "Standard"), DueDate = today.AddDays(4), Status = InvoiceStatus.Paid, PaidAt = today.AddDays(-8), Method = "ACH bank transfer" }
+        });
+
+        Messages.AddRange(new[]
+        {
+            new Message { Id = 61, BookingId = 32, SenderId = 1, Text = "Hi! The side gate code is 1234. Our dog will be inside.", SentAt = DateTime.Now.AddHours(-5) },
+            new Message { Id = 62, BookingId = 32, SenderId = 7, Text = "Thanks Sarah, got it. See you tomorrow morning.", SentAt = DateTime.Now.AddHours(-4) },
+            new Message { Id = 63, BookingId = 34, SenderId = 2, Text = "Please park in the north lot and start with the front entrance.", SentAt = DateTime.Now.AddHours(-2) }
         });
 
         Quotes.Add(new QuoteRequest

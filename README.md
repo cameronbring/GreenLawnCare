@@ -10,16 +10,16 @@ CSCI 213 Final Project (ASP.NET Core Blazor, .NET 8)
 ## Demo accounts (Log In page)
 | Account | Role | What to show |
 |---|---|---|
-| Sarah Johnson | Residential Customer | Book a service, change/cancel (48-hour rule), pay invoice, review, report problem |
+| Sarah Johnson | Residential Customer | Book a service, change/cancel (48-hour rule), pay invoice, review, report problem, message the crew |
 | Fargo Mall | Commercial Customer | Multiple properties, add a property |
 | Olivia Martin | Office Staff | Respond to quote requests, view schedule |
 | Mike Anderson | Manager | Assign crews, resolve service claims |
 | Alex Lee | Administrator | Change prices, activate/deactivate users |
-| Chris Brown | Crew Member | Start job, add photos, mark complete (creates invoice) |
+| Chris Brown | Crew Member | Start job, add photos, mark complete (creates invoice), message the customer |
 | Taylor Davis | Technician | Treatment jobs with safety notice |
 
 Data is stored in memory and resets each time the app restarts.
 
 ## Requirements covered
 REQ-1 accounts and properties · REQ-2 quotes · REQ-3 booking and plans · REQ-4 scheduling, 48-hour rule, crew assignment ·
-REQ-5 crew jobs and photos · REQ-6 admin services/prices/users · REQ-7 invoices and payments · REQ-8 reviews and claims
+REQ-5 crew jobs and photos · REQ-6 admin services/prices/users · REQ-7 invoices and payments · REQ-8 reviews, claims, and messages between customers and their crew (UC-14)

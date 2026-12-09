@@ -121,3 +121,13 @@ public class ServiceClaim
     public string? Resolution { get; set; }
     public string? ResolvedBy { get; set; }
 }
+
+// UC-14: messages between a customer and the crew member assigned to their job
+public class Message
+{
+    public int Id { get; set; }
+    public int BookingId { get; set; }
+    public int SenderId { get; set; }
+    public string Text { get; set; } = "";
+    public DateTime SentAt { get; set; } = DateTime.Now;
+}

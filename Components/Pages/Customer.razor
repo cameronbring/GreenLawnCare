@@ -141,6 +141,23 @@ else
         </tbody>
     </table>
 
+    <!-- UC-14: Messages with the assigned crew member -->
+    <h2 class="h4 mt-4">Messages with Your Crew</h2>
+    <p class="small text-muted">Message the crew member assigned to your service, for example about gate codes or pets.</p>
+    @if (!Svc.BookingsForCustomer(Me.Id).Any(x => x.CrewMemberId != null && x.Status != BookingStatus.Canceled))
+    {
+        <p class="text-muted">You can message your crew once one is assigned to a service.</p>
+    }
+    <div class="row g-3">
+        @foreach (var b in Svc.BookingsForCustomer(Me.Id).Where(x => x.CrewMemberId != null && x.Status != BookingStatus.Canceled))
+        {
+            <div class="col-md-6">
+                <div class="small mb-1"><strong>@Svc.ServiceName(b.ServiceId)</strong> · @Day(b.ScheduledDate) · @StatusText(b.Status)</div>
+                <MessageThread BookingId="b.Id" OtherPartyName="@Svc.UserName(b.CrewMemberId)" />
+            </div>
+        }
+    </div>
+
     <!-- REQ-8: Reviews and service problems -->
     <h2 class="h4 mt-4">Completed Services</h2>
     <table class="table bg-white align-middle">

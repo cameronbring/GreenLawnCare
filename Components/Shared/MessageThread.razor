@@ -1,0 +1,53 @@
+@inject LawnCareService Svc
+
+@{
+    var messages = Svc.MessagesFor(BookingId);
+}
+
+<div class="border rounded p-2 bg-light">
+    <div class="small fw-bold mb-2">Messages with @OtherPartyName</div>
+
+    @if (messages.Count == 0)
+    {
+        <div class="small text-muted mb-2">No messages yet.</div>
+    }
+
+    @foreach (var m in messages)
+    {
+        var mine = m.SenderId == Svc.CurrentUser?.Id;
+        <div class="small mb-2 @(mine ? "text-end" : "")">
+            <span class="d-inline-block px-2 py-1 rounded @(mine ? "bg-success text-white" : "bg-white border")">@m.Text</span>
+            <div class="text-muted" style="font-size:0.75rem">@Svc.UserName(m.SenderId) · @m.SentAt.ToString("MMM d, h:mm tt")</div>
+        </div>
+    }
+
+    @if (error is not null)
+    {
+        <div class="small text-danger mb-1">@error</div>
+    }
+
+    <div class="d-flex gap-1">
+        <input class="form-control form-control-sm" placeholder="Type a message…" value="@draft" @oninput="OnInput" />
+        <button class="btn btn-sm btn-success" @onclick="Send">Send</button>
+    </div>
+</div>
+
+@code {
+    [Parameter] public int BookingId { get; set; }
+    [Parameter] public string OtherPartyName { get; set; } = "";
+
+    private string draft = "";
+    private string? error;
+
+    private void OnInput(ChangeEventArgs e)
+    {
+        draft = e.Value?.ToString() ?? "";
+    }
+
+    private void Send()
+    {
+        if (Svc.CurrentUser is null) return;
+        error = Svc.SendMessage(BookingId, Svc.CurrentUser.Id, draft);
+        if (error is null) draft = "";
+    }
+}
