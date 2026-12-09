@@ -12,8 +12,8 @@ CSCI 213 Final Project (ASP.NET Core Blazor, .NET 8)
 |---|---|---|
 | Sarah Johnson | Residential Customer | Book a service, change/cancel (48-hour rule), pay invoice, review, report problem, message the crew |
 | Fargo Mall | Commercial Customer | Multiple properties, add a property |
-| Olivia Martin | Office Staff | Respond to quote requests, view schedule |
-| Mike Anderson | Manager | Assign crews, resolve service claims |
+| Olivia Martin | Office Staff | Respond to quote requests, edit customer records, reschedule or cancel visits |
+| Mike Anderson | Manager | Assign crews, resolve the open service claim (plus everything Office Staff can do) |
 | Alex Lee | Administrator | Change prices, activate/deactivate users |
 | Chris Brown | Crew Member | Start job, add photos, mark complete (creates invoice), message the customer |
 | Taylor Davis | Technician | Treatment jobs with safety notice |

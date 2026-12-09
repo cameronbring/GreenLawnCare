@@ -99,6 +99,22 @@ public class LawnCareService
         return null;
     }
 
+    // UC-17: office staff view and edit customer records
+    public List<User> Customers => Users.Where(u => u.IsCustomer).OrderBy(u => u.Name).ToList();
+
+    public string? UpdateCustomer(int customerId, string name, string email)
+    {
+        var u = GetUser(customerId);
+        if (u is null || !u.IsCustomer) return "Customer not found.";
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email)) return "Name and email are required.";
+        if (!email.Contains('@')) return "Please enter a valid email address.";
+        if (Users.Any(x => x.Id != customerId && x.Email.Equals(email.Trim(), StringComparison.OrdinalIgnoreCase)))
+            return "Another account already uses that email.";
+        u.Name = name.Trim();
+        u.Email = email.Trim();
+        return null;
+    }
+
     // ---------- REQ-2: Service Requests and Quotes ----------
     public string? SubmitQuote(string name, string email, string address, string city, List<string> services)
     {
@@ -194,6 +210,27 @@ public class LawnCareService
         if (b is null) return;
         b.CrewMemberId = crewMemberId;
         if (b.Status == BookingStatus.Scheduled) b.Status = BookingStatus.CrewAssigned;
+    }
+
+    // UC-18: office staff can reschedule or cancel any upcoming visit (no 48-hour limit)
+    public string? StaffReschedule(int bookingId, DateTime newDate)
+    {
+        var b = GetBooking(bookingId);
+        if (b is null) return "Booking not found.";
+        if (b.Status is BookingStatus.Completed or BookingStatus.Canceled) return "Only upcoming visits can be rescheduled.";
+        if (newDate.Date < DateTime.Today) return "Please choose today or a future date.";
+        var hour = b.ScheduledDate.Hour == 0 ? 9 : b.ScheduledDate.Hour;
+        b.ScheduledDate = newDate.Date.AddHours(hour);
+        return null;
+    }
+
+    public string? StaffCancel(int bookingId)
+    {
+        var b = GetBooking(bookingId);
+        if (b is null) return "Booking not found.";
+        if (b.Status is BookingStatus.Completed or BookingStatus.Canceled) return "Only upcoming visits can be canceled.";
+        b.Status = BookingStatus.Canceled;
+        return null;
     }
 
     // ---------- REQ-5: Employee Job Management ----------
@@ -381,6 +418,15 @@ public class LawnCareService
         {
             new Invoice { Id = 41, BookingId = 35, CustomerId = 1, Amount = PriceFor(21, "Standard"), DueDate = today.AddDays(11) },
             new Invoice { Id = 42, BookingId = 36, CustomerId = 2, Amount = PriceFor(25, "Standard"), DueDate = today.AddDays(4), Status = InvoiceStatus.Paid, PaidAt = today.AddDays(-8), Method = "ACH bank transfer" }
+        });
+
+        // An open service claim so the Manager can demo UC-20
+        Claims.Add(new ServiceClaim
+        {
+            Id = 71,
+            BookingId = 35,
+            Description = "A strip of grass along the back fence was missed.",
+            ReportedAt = today.AddDays(-2).AddHours(15)
         });
 
         Messages.AddRange(new[]
