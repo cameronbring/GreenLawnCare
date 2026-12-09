@@ -1,0 +1,14 @@
+@page "/logout"
+@inject LawnCareService Svc
+@inject NavigationManager Nav
+
+<PageTitle>Logged Out</PageTitle>
+<h1>You have been logged out</h1>
+
+@code {
+    protected override void OnInitialized()
+    {
+        Svc.CurrentUser = null;
+        Nav.NavigateTo("/");
+    }
+}

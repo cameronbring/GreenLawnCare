@@ -1,0 +1,25 @@
+# Green Lawn Care Business Management System – Demo
+
+CSCI 213 Final Project (ASP.NET Core Blazor, .NET 8)
+
+## Run it
+1. Install the .NET 8 SDK.
+2. Open a terminal in this folder and run: `dotnet run`
+3. Open http://localhost:5080 in a browser.
+
+## Demo accounts (Log In page)
+| Account | Role | What to show |
+|---|---|---|
+| Sarah Johnson | Residential Customer | Book a service, change/cancel (48-hour rule), pay invoice, review, report problem |
+| Fargo Mall | Commercial Customer | Multiple properties, add a property |
+| Olivia Martin | Office Staff | Respond to quote requests, view schedule |
+| Mike Anderson | Manager | Assign crews, resolve service claims |
+| Alex Lee | Administrator | Change prices, activate/deactivate users |
+| Chris Brown | Crew Member | Start job, add photos, mark complete (creates invoice) |
+| Taylor Davis | Technician | Treatment jobs with safety notice |
+
+Data is stored in memory and resets each time the app restarts.
+
+## Requirements covered
+REQ-1 accounts and properties · REQ-2 quotes · REQ-3 booking and plans · REQ-4 scheduling, 48-hour rule, crew assignment ·
+REQ-5 crew jobs and photos · REQ-6 admin services/prices/users · REQ-7 invoices and payments · REQ-8 reviews and claims

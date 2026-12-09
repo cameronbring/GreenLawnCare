@@ -1,0 +1,51 @@
+@inherits LayoutComponentBase
+@inject LawnCareService Svc
+
+@{
+    var u = Svc.CurrentUser;
+}
+
+<nav class="navbar navbar-expand navbar-dark" style="background:#2e7d32">
+    <div class="container">
+        <a class="navbar-brand fw-bold" href="">Green Lawn Care</a>
+        <div class="navbar-nav me-auto">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">Home</NavLink>
+            @if (u is null)
+            {
+                <NavLink class="nav-link" href="quote">Get a Quote</NavLink>
+                <NavLink class="nav-link" href="login">Log In</NavLink>
+            }
+            else if (u.IsCustomer)
+            {
+                <NavLink class="nav-link" href="customer">My Account</NavLink>
+            }
+            else if (u.IsOffice)
+            {
+                <NavLink class="nav-link" href="staff">@(u.Role == Role.Manager ? "Manager Dashboard" : "Office Dashboard")</NavLink>
+            }
+            else if (u.IsCrew)
+            {
+                <NavLink class="nav-link" href="crew">My Jobs</NavLink>
+            }
+            else
+            {
+                <NavLink class="nav-link" href="admin">Admin</NavLink>
+            }
+        </div>
+        @if (u is not null)
+        {
+            <span class="navbar-text text-white me-3">Logged in as <strong>@u.Name</strong> (@u.RoleName)</span>
+            <a class="btn btn-sm btn-light" href="logout">Log Out</a>
+        }
+    </div>
+</nav>
+
+<main class="container py-4">
+    @Body
+</main>
+
+<div id="blazor-error-ui">
+    An unhandled error has occurred.
+    <a href="" class="reload">Reload</a>
+    <a class="dismiss">🗙</a>
+</div>

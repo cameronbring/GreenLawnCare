@@ -1,0 +1,86 @@
+@page "/quote"
+@rendermode InteractiveServer
+@inject LawnCareService Svc
+
+<PageTitle>Request a Free Quote</PageTitle>
+
+<h1>Request a Free Quote</h1>
+<p class="text-muted">We respond to every quote request within one business day. We serve Fargo, West Fargo, Moorhead, Dilworth, and Horace.</p>
+
+@if (submitted)
+{
+    <div class="alert alert-success">
+        <strong>Thanks, @name!</strong> Your quote request was sent. Our office will email an estimate to @email within one business day.
+    </div>
+    <a class="btn btn-outline-success" href="">Back to Home</a>
+}
+else
+{
+    if (error is not null)
+    {
+        <div class="alert alert-danger">@error</div>
+    }
+    <div class="card">
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label">Name</label>
+                    <input class="form-control" @bind="name" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Email</label>
+                    <input class="form-control" type="email" @bind="email" />
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label">Property address</label>
+                    <input class="form-control" @bind="address" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label">City</label>
+                    <input class="form-control" @bind="city" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label">Services you're interested in</label>
+                    @foreach (var s in Svc.Services.Where(x => x.IsActive))
+                    {
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="svc@(s.Id)"
+                                   checked="@selected.Contains(s.Name)"
+                                   @onchange="e => Toggle(s.Name, e.Value)" />
+                            <label class="form-check-label" for="svc@(s.Id)">@s.Name (from @Money(s.BasePrice))</label>
+                        </div>
+                    }
+                </div>
+            </div>
+            <button class="btn btn-success mt-3" @onclick="Submit">Send Request</button>
+        </div>
+    </div>
+}
+
+@code {
+    private string name = "";
+    private string email = "";
+    private string address = "";
+    private string city = "";
+    private string? error;
+    private bool submitted;
+    private readonly List<string> selected = new();
+
+    private void Toggle(string service, object? value)
+    {
+        if (value is true)
+        {
+            if (!selected.Contains(service)) selected.Add(service);
+        }
+        else
+        {
+            selected.Remove(service);
+        }
+    }
+
+    private void Submit()
+    {
+        error = Svc.SubmitQuote(name, email, address, city, selected);
+        submitted = error is null;
+    }
+}

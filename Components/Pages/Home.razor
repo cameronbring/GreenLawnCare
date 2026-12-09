@@ -1,0 +1,35 @@
+@page "/"
+@inject LawnCareService Svc
+
+<PageTitle>Green Lawn Care</PageTitle>
+
+<div class="p-4 p-md-5 mb-4 rounded-3" style="background:#e8f5e9">
+    <h1 class="display-6 fw-bold brand-green">Green Lawn Care</h1>
+    <p class="lead mb-4">Lawn care for homes and businesses in Fargo–Moorhead. Get a free quote, book online, and pay only after the work is done.</p>
+    <a class="btn btn-success btn-lg me-2" href="quote">Request a Free Quote</a>
+    <a class="btn btn-outline-success btn-lg" href="login">Log In or Register</a>
+</div>
+
+<h2 class="h4">Our Services</h2>
+<table class="table bg-white">
+    <thead>
+        <tr><th>Service</th><th>Basic</th><th>Standard</th><th>Premium</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var s in Svc.Services.Where(x => x.IsActive))
+        {
+            <tr>
+                <td>@s.Name @if (s.IsTreatment) { <span class="badge bg-warning text-dark ms-1">Treatment</span> }</td>
+                <td>@Money(Svc.PriceFor(s.Id, "Basic"))</td>
+                <td>@Money(Svc.PriceFor(s.Id, "Standard"))</td>
+                <td>@Money(Svc.PriceFor(s.Id, "Premium"))</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<div class="row g-3">
+    <div class="col-md-4"><div class="card h-100"><div class="card-body"><h3 class="h6">Pay After the Work Is Done</h3><p class="mb-0 small">You are invoiced only after your service is completed.</p></div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body"><h3 class="h6">Satisfaction Guarantee</h3><p class="mb-0 small">Report a problem within 5 days and we'll redo the work or refund you.</p></div></div></div>
+    <div class="col-md-4"><div class="card h-100"><div class="card-body"><h3 class="h6">Flexible Scheduling</h3><p class="mb-0 small">Change or cancel online up to 48 hours before your service.</p></div></div></div>
+</div>

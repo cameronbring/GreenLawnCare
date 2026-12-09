@@ -1,0 +1,382 @@
+@page "/customer"
+@rendermode InteractiveServer
+@inject LawnCareService Svc
+
+<PageTitle>My Account – Green Lawn Care</PageTitle>
+
+@if (Me is null || !Me.IsCustomer)
+{
+    <div class="alert alert-warning">Please <a href="login">log in</a> as a customer to see this page.</div>
+}
+else
+{
+    <div>
+    <h1>Welcome, @Me.Name</h1>
+    <p class="text-muted">@Me.RoleName · @Me.Email</p>
+
+    @if (message is not null)
+    {
+        <div class="alert @(isError ? "alert-danger" : "alert-success")">@message</div>
+    }
+
+    <div class="row g-4">
+        <!-- REQ-3: Book a service -->
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header fw-bold">Book a Service</div>
+                <div class="card-body">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label">Property</label>
+                            <select class="form-select" @bind="bookPropertyId">
+                                @foreach (var p in Svc.PropertiesFor(Me.Id))
+                                {
+                                    <option value="@p.Id">@p.Address, @p.City</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Service</label>
+                            <select class="form-select" @bind="bookServiceId">
+                                @foreach (var s in Svc.Services.Where(x => x.IsActive))
+                                {
+                                    <option value="@s.Id">@s.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Plan</label>
+                            <select class="form-select" @bind="bookPlan">
+                                @foreach (var plan in LawnCareService.Plans)
+                                {
+                                    <option value="@plan">@plan</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Date</label>
+                            <input type="date" class="form-control" @bind="bookDate" />
+                        </div>
+                    </div>
+                    <p class="mt-3 mb-2">
+                        <strong>Price: @Money(Svc.PriceFor(bookServiceId, bookPlan))</strong><br />
+                        <small class="text-muted">Payment is due after the work is completed.</small>
+                    </p>
+                    <button class="btn btn-success" @onclick="Book">Confirm Booking</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- REQ-1: Properties and account settings -->
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header fw-bold">My Properties</div>
+                <div class="card-body">
+                    <ul>
+                        @foreach (var p in Svc.PropertiesFor(Me.Id))
+                        {
+                            <li>@p.Address, @p.City</li>
+                        }
+                    </ul>
+                    @if (Me.Role == Role.CommercialCustomer)
+                    {
+                        <div class="row g-2">
+                            <div class="col-7"><input class="form-control form-control-sm" placeholder="Address" @bind="newAddress" /></div>
+                            <div class="col-5"><input class="form-control form-control-sm" placeholder="City" @bind="newCity" /></div>
+                        </div>
+                        <button class="btn btn-sm btn-outline-success mt-2" @onclick="AddProperty">Add Property</button>
+                    }
+                    <hr />
+                    <div class="form-check form-switch">
+                        <input class="form-check-input" type="checkbox" id="autopay" @bind="Me.AutoPay" />
+                        <label class="form-check-label" for="autopay">Auto-pay invoices when a service is completed</label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- REQ-4: Schedule with 48-hour change/cancel rule -->
+    <h2 class="h4 mt-4">My Service Schedule</h2>
+    <table class="table bg-white align-middle">
+        <thead>
+            <tr><th>Date</th><th>Service</th><th>Property</th><th>Plan</th><th>Price</th><th>Status</th><th>Crew</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Svc.BookingsForCustomer(Me.Id).Where(x => x.Status != BookingStatus.Completed))
+            {
+                <tr>
+                    <td>@Day(b.ScheduledDate)</td>
+                    <td>@Svc.ServiceName(b.ServiceId)</td>
+                    <td>@Svc.PropertyAddress(b.PropertyId)</td>
+                    <td>@b.Plan</td>
+                    <td>@Money(b.Price)</td>
+                    <td><span class="badge @Badge(b.Status)">@StatusText(b.Status)</span></td>
+                    <td>@Svc.UserName(b.CrewMemberId)</td>
+                    <td>
+                        @if (b.Status == BookingStatus.Canceled)
+                        {
+                            <span class="text-muted small">Canceled</span>
+                        }
+                        else if (!Svc.CanChange(b))
+                        {
+                            <span class="text-muted small">Less than 48 hours away. Call the office to make changes.</span>
+                        }
+                        else if (editingId == b.Id)
+                        {
+                            <div class="d-flex gap-1">
+                                <input type="date" class="form-control form-control-sm" @bind="editDate" />
+                                <button class="btn btn-sm btn-success" @onclick="() => SaveDate(b.Id)">Save</button>
+                                <button class="btn btn-sm btn-secondary" @onclick="() => editingId = 0">Back</button>
+                            </div>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-secondary me-1" @onclick="() => StartEdit(b)">Change</button>
+                            <button class="btn btn-sm btn-outline-danger" @onclick="() => CancelBooking(b.Id)">Cancel</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- REQ-8: Reviews and service problems -->
+    <h2 class="h4 mt-4">Completed Services</h2>
+    <table class="table bg-white align-middle">
+        <thead>
+            <tr><th>Completed</th><th>Service</th><th>Property</th><th>Crew Notes</th><th>Review</th><th>Problem?</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var b in Svc.BookingsForCustomer(Me.Id).Where(x => x.Status == BookingStatus.Completed))
+            {
+                var review = Svc.ReviewFor(b.Id);
+                var claim = Svc.ClaimFor(b.Id);
+                <tr>
+                    <td>@Day(b.CompletedAt ?? b.ScheduledDate)</td>
+                    <td>@Svc.ServiceName(b.ServiceId)</td>
+                    <td>@Svc.PropertyAddress(b.PropertyId)</td>
+                    <td class="small">@b.Notes @if (b.Photos.Count > 0) { <br /><span class="text-muted">@b.Photos.Count photo(s)</span> }</td>
+                    <td>
+                        @if (review is not null)
+                        {
+                            <span class="text-warning">@Stars(review.Rating)</span><br /><small>@review.Comment</small>
+                        }
+                        else if (reviewingId == b.Id)
+                        {
+                            <select class="form-select form-select-sm mb-1" @bind="reviewRating">
+                                @for (var r = 5; r >= 1; r--)
+                                {
+                                    <option value="@r">@r @(r == 1 ? "star" : "stars")</option>
+                                }
+                            </select>
+                            <input class="form-control form-control-sm mb-1" placeholder="Comment" @bind="reviewComment" />
+                            <button class="btn btn-sm btn-success" @onclick="() => SaveReview(b.Id)">Submit</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-success" @onclick="() => StartReview(b.Id)">Leave Review</button>
+                        }
+                    </td>
+                    <td>
+                        @if (claim is not null)
+                        {
+                            <span class="badge @(claim.Status == "Open" ? "bg-warning text-dark" : "bg-success")">@claim.Status</span>
+                            <br /><small>@claim.Resolution</small>
+                        }
+                        else if (!Svc.CanReport(b))
+                        {
+                            <span class="text-muted small">5-day report window closed</span>
+                        }
+                        else if (reportingId == b.Id)
+                        {
+                            <input class="form-control form-control-sm mb-1" placeholder="What went wrong?" @bind="problemText" />
+                            <button class="btn btn-sm btn-warning" @onclick="() => SaveProblem(b.Id)">Report</button>
+                        }
+                        else
+                        {
+                            <button class="btn btn-sm btn-outline-warning" @onclick="() => StartReport(b.Id)">Report Problem</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- REQ-7: Invoices and payments -->
+    <h2 class="h4 mt-4">Invoices</h2>
+    <p class="small text-muted">Payments are processed securely by our payment processor. Full card numbers are never stored.</p>
+    <table class="table bg-white align-middle">
+        <thead>
+            <tr><th>Invoice</th><th>Service</th><th>Amount</th><th>Due</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var inv in Svc.InvoicesFor(Me.Id))
+            {
+                var booking = Svc.GetBooking(inv.BookingId);
+                <tr>
+                    <td>#@inv.Id</td>
+                    <td>@(booking is null ? "" : Svc.ServiceName(booking.ServiceId))</td>
+                    <td>@Money(inv.Amount)</td>
+                    <td>@Day(inv.DueDate)</td>
+                    <td>
+                        @if (inv.Status == InvoiceStatus.Paid)
+                        {
+                            <span class="badge bg-success">Paid</span><br /><small class="text-muted">@inv.Method</small>
+                        }
+                        else
+                        {
+                            <span class="badge bg-danger">Unpaid</span>
+                        }
+                    </td>
+                    <td>
+                        @if (inv.Status == InvoiceStatus.Unpaid)
+                        {
+                            if (payingId == inv.Id)
+                            {
+                                <div class="d-flex gap-1">
+                                    <select class="form-select form-select-sm" style="width:120px" @bind="payMethod">
+                                        <option value="Card">Card</option>
+                                        <option value="ACH">Bank (ACH)</option>
+                                    </select>
+                                    @if (payMethod == "Card")
+                                    {
+                                        <input class="form-control form-control-sm" placeholder="Card number" @bind="cardNumber" />
+                                    }
+                                    <button class="btn btn-sm btn-success" @onclick="() => Pay(inv.Id)">Pay @Money(inv.Amount)</button>
+                                </div>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-success" @onclick="() => StartPay(inv.Id)">Pay Now</button>
+                            }
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+@code {
+    private User? Me => Svc.CurrentUser;
+
+    private string? message;
+    private bool isError;
+
+    // booking form
+    private int bookPropertyId;
+    private int bookServiceId;
+    private string bookPlan = "Standard";
+    private DateTime bookDate = DateTime.Today.AddDays(3);
+
+    // add property
+    private string newAddress = "";
+    private string newCity = "Fargo";
+
+    // change booking
+    private int editingId;
+    private DateTime editDate;
+
+    // review and problem
+    private int reviewingId;
+    private int reviewRating = 5;
+    private string reviewComment = "";
+    private int reportingId;
+    private string problemText = "";
+
+    // payment
+    private int payingId;
+    private string payMethod = "Card";
+    private string cardNumber = "";
+
+    protected override void OnInitialized()
+    {
+        if (Me is not null)
+        {
+            bookPropertyId = Svc.PropertiesFor(Me.Id).FirstOrDefault()?.Id ?? 0;
+        }
+        bookServiceId = Svc.Services.FirstOrDefault(s => s.IsActive)?.Id ?? 0;
+    }
+
+    private void Show(string? error, string success)
+    {
+        isError = error is not null;
+        message = error ?? success;
+    }
+
+    private void Book()
+    {
+        var error = Svc.BookService(bookPropertyId, bookServiceId, bookPlan, bookDate);
+        Show(error, $"Booked {Svc.ServiceName(bookServiceId)} for {Day(bookDate)}. A confirmation email has been sent.");
+    }
+
+    private void AddProperty()
+    {
+        if (Me is null) return;
+        var error = Svc.AddProperty(Me.Id, newAddress, newCity);
+        Show(error, "Property added.");
+        if (error is null) newAddress = "";
+    }
+
+    private void StartEdit(Booking b)
+    {
+        editingId = b.Id;
+        editDate = b.ScheduledDate.Date;
+    }
+
+    private void SaveDate(int bookingId)
+    {
+        var error = Svc.Reschedule(bookingId, editDate);
+        Show(error, $"Booking moved to {Day(editDate)}.");
+        if (error is null) editingId = 0;
+    }
+
+    private void CancelBooking(int bookingId)
+    {
+        var error = Svc.Cancel(bookingId);
+        Show(error, "Booking canceled.");
+    }
+
+    private void StartReview(int bookingId)
+    {
+        reviewingId = bookingId;
+        reviewRating = 5;
+        reviewComment = "";
+    }
+
+    private void SaveReview(int bookingId)
+    {
+        var error = Svc.AddReview(bookingId, reviewRating, reviewComment);
+        Show(error, "Thanks for your review!");
+        if (error is null) reviewingId = 0;
+    }
+
+    private void StartReport(int bookingId)
+    {
+        reportingId = bookingId;
+        problemText = "";
+    }
+
+    private void SaveProblem(int bookingId)
+    {
+        var error = Svc.ReportProblem(bookingId, problemText);
+        Show(error, "Problem reported. A manager will review it and contact you about a redo or refund.");
+        if (error is null) reportingId = 0;
+    }
+
+    private void StartPay(int invoiceId)
+    {
+        payingId = invoiceId;
+        payMethod = "Card";
+        cardNumber = "";
+    }
+
+    private void Pay(int invoiceId)
+    {
+        var error = Svc.PayInvoice(invoiceId, payMethod, cardNumber);
+        Show(error, "Payment approved. A receipt has been emailed to you.");
+        if (error is null) payingId = 0;
+    }
+}

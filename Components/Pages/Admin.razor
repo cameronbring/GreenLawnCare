@@ -1,0 +1,77 @@
+@page "/admin"
+@rendermode InteractiveServer
+@inject LawnCareService Svc
+
+<PageTitle>Admin – Green Lawn Care</PageTitle>
+
+@if (Me is null || Me.Role != Role.Administrator)
+{
+    <div class="alert alert-warning">Please <a href="login">log in</a> as an Administrator to see this page.</div>
+}
+else
+{
+    <div>
+    <h1>Administration</h1>
+    <p class="text-muted">@Me.Name · @Me.RoleName</p>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Customers</div><div class="h4 mb-0">@Svc.Users.Count(u => u.IsCustomer)</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Open quote requests</div><div class="h4 mb-0">@Svc.Quotes.Count(q => q.Status == QuoteStatus.Pending)</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Upcoming jobs</div><div class="h4 mb-0">@Svc.Bookings.Count(b => b.Status != BookingStatus.Completed && b.Status != BookingStatus.Canceled)</div></div></div></div>
+        <div class="col-6 col-md-3"><div class="card"><div class="card-body"><div class="small text-muted">Unpaid invoices</div><div class="h4 mb-0">@Money(Svc.Invoices.Where(i => i.Status == InvoiceStatus.Unpaid).Sum(i => i.Amount))</div></div></div></div>
+    </div>
+
+    <!-- REQ-6: Services and prices (UC-22) -->
+    <h2 class="h4">Services and Prices</h2>
+    <p class="small text-muted">Price changes apply right away to the website, quotes, and new bookings. Standard is +25% and Premium is +50%.</p>
+    <table class="table bg-white align-middle">
+        <thead>
+            <tr><th>Service</th><th>Base price (Basic)</th><th>Treatment</th><th>Offered</th></tr>
+        </thead>
+        <tbody>
+            @foreach (var s in Svc.Services)
+            {
+                <tr>
+                    <td>@s.Name</td>
+                    <td><input type="number" step="0.01" class="form-control form-control-sm" style="width:120px" @bind="s.BasePrice" /></td>
+                    <td>@(s.IsTreatment ? "Yes" : "No")</td>
+                    <td><input type="checkbox" class="form-check-input" @bind="s.IsActive" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <!-- REQ-6: User accounts and roles (UC-21) -->
+    <h2 class="h4 mt-4">User Accounts</h2>
+    <table class="table bg-white align-middle">
+        <thead>
+            <tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th></th></tr>
+        </thead>
+        <tbody>
+            @foreach (var u in Svc.Users)
+            {
+                <tr>
+                    <td>@u.Name</td>
+                    <td>@u.Email</td>
+                    <td>@u.RoleName</td>
+                    <td>
+                        <span class="badge @(u.IsActive ? "bg-success" : "bg-secondary")">@(u.IsActive ? "Active" : "Deactivated")</span>
+                    </td>
+                    <td>
+                        @if (u.Id != Me.Id)
+                        {
+                            <button class="btn btn-sm @(u.IsActive ? "btn-outline-danger" : "btn-outline-success")" @onclick="() => Svc.ToggleUser(u.Id)">
+                                @(u.IsActive ? "Deactivate" : "Activate")
+                            </button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+}
+
+@code {
+    private User? Me => Svc.CurrentUser;
+}

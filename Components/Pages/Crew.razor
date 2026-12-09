@@ -1,0 +1,126 @@
+@page "/crew"
+@rendermode InteractiveServer
+@inject LawnCareService Svc
+
+<PageTitle>My Jobs – Green Lawn Care</PageTitle>
+
+@if (Me is null || !Me.IsCrew)
+{
+    <div class="alert alert-warning">Please <a href="login">log in</a> as a Crew Member or Technician to see this page.</div>
+}
+else
+{
+    var jobs = Svc.JobsFor(Me.Id);
+
+    <div>
+    <h1>My Jobs</h1>
+    <p class="text-muted">@Me.Name · @Me.RoleName</p>
+
+    @if (message is not null)
+    {
+        <div class="alert alert-success">@message</div>
+    }
+
+    @if (jobs.Count == 0)
+    {
+        <p class="text-muted">You have no assigned jobs right now.</p>
+    }
+
+    <div class="row g-3">
+        @foreach (var b in jobs)
+        {
+            var service = Svc.GetService(b.ServiceId);
+            <div class="col-md-6">
+                <div class="card h-100 @(b.Status == BookingStatus.Completed ? "border-success" : "")">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between">
+                            <h2 class="h5">@Svc.ServiceName(b.ServiceId)</h2>
+                            <span class="badge @Badge(b.Status) align-self-start">@StatusText(b.Status)</span>
+                        </div>
+                        <p class="mb-1"><strong>@Day(b.ScheduledDate)</strong> · @b.ScheduledDate.ToString("h:mm tt")</p>
+                        <p class="mb-2">@Svc.PropertyAddress(b.PropertyId) · @Svc.UserName(Svc.CustomerIdForBooking(b))</p>
+
+                        @if (service is not null && service.IsTreatment)
+                        {
+                            <div class="alert alert-warning py-2 small mb-2">
+                                Treatment safety notice: tell the customer to stay off the lawn for 3–4 hours and not to mow for 24 hours.
+                            </div>
+                        }
+
+                        @if (b.Photos.Count > 0)
+                        {
+                            <p class="small text-muted mb-2">Photos: @(string.Join(", ", b.Photos))</p>
+                        }
+
+                        @if (b.Status == BookingStatus.Completed)
+                        {
+                            <div>
+                            <p class="small mb-0 text-success">Completed @(b.CompletedAt?.ToString("MMM d, h:mm tt")). An invoice was created for the customer.</p>
+                            @if (!string.IsNullOrWhiteSpace(b.Notes))
+                            {
+                                <p class="small mb-0">Notes: @b.Notes</p>
+                            }
+                            </div>
+                        }
+                        else
+                        {
+                            <div>
+                            <div class="d-flex flex-wrap gap-1 mb-2">
+                                @if (b.Status == BookingStatus.CrewAssigned)
+                                {
+                                    <button class="btn btn-sm btn-outline-primary" @onclick="() => Start(b.Id)">Start Job</button>
+                                }
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="@(() => Photo(b.Id, "Before"))">Add Before Photo</button>
+                                <button class="btn btn-sm btn-outline-secondary" @onclick="@(() => Photo(b.Id, "After"))">Add After Photo</button>
+                            </div>
+                            @if (completingId == b.Id)
+                            {
+                                <input class="form-control form-control-sm mb-1" placeholder="Notes for the customer (optional)" @bind="notes" />
+                                <button class="btn btn-sm btn-success" @onclick="() => Complete(b.Id)">Confirm Complete</button>
+                            }
+                            else
+                            {
+                                <button class="btn btn-sm btn-success" @onclick="() => StartComplete(b.Id)">Mark Job Complete</button>
+                            }
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+    </div>
+}
+
+@code {
+    private User? Me => Svc.CurrentUser;
+
+    private string? message;
+    private int completingId;
+    private string notes = "";
+
+    private void Start(int bookingId)
+    {
+        Svc.StartJob(bookingId);
+        message = "Job started.";
+    }
+
+    private void Photo(int bookingId, string type)
+    {
+        Svc.AddPhoto(bookingId, type);
+        message = $"{type} photo uploaded.";
+    }
+
+    private void StartComplete(int bookingId)
+    {
+        completingId = bookingId;
+        notes = "";
+    }
+
+    private void Complete(int bookingId)
+    {
+        Svc.CompleteJob(bookingId, notes);
+        completingId = 0;
+        message = "Job marked complete. The customer's invoice has been created.";
+    }
+}
