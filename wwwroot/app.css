@@ -14,3 +14,9 @@ h1:focus { outline: none; }
     z-index: 1000;
 }
 #blazor-error-ui .dismiss { cursor: pointer; position: absolute; right: 0.75rem; top: 0.5rem; }
+
+/* Messages with Your Crew: green highlight for the open conversation */
+.list-group-item.active {
+    background-color: #2e7d32;
+    border-color: #2e7d32;
+}

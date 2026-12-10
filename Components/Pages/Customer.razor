@@ -181,19 +181,48 @@ else
     <!-- UC-14: Messages with the assigned crew member -->
     <h2 class="h4 mt-4">Messages with Your Crew</h2>
     <p class="small text-muted">Message the crew member assigned to your service, for example about gate codes or pets.</p>
-    @if (!Svc.BookingsForCustomer(Me.Id).Any(x => x.CrewMemberId != null && x.Status != BookingStatus.Canceled))
+    @{
+        var threads = Svc.BookingsForCustomer(Me.Id)
+            .Where(x => x.CrewMemberId != null && x.Status != BookingStatus.Canceled)
+            .OrderBy(x => x.Status == BookingStatus.Completed ? 1 : 0)
+            .ThenBy(x => x.Status == BookingStatus.Completed ? -x.ScheduledDate.Ticks : x.ScheduledDate.Ticks)
+            .ToList();
+        var selected = threads.FirstOrDefault(x => x.Id == chatBookingId)
+            ?? threads.FirstOrDefault(x => Svc.MessagesFor(x.Id).Count > 0)
+            ?? threads.FirstOrDefault();
+    }
+    @if (selected is null)
     {
         <p class="text-muted">You can message your crew once one is assigned to a service.</p>
     }
-    <div class="row g-3">
-        @foreach (var b in Svc.BookingsForCustomer(Me.Id).Where(x => x.CrewMemberId != null && x.Status != BookingStatus.Canceled))
-        {
-            <div class="col-md-6">
-                <div class="small mb-1"><strong>@Svc.ServiceName(b.ServiceId)</strong> · @Day(b.ScheduledDate) · @StatusText(b.Status)</div>
-                <MessageThread BookingId="b.Id" OtherPartyName="@Svc.UserName(b.CrewMemberId)" />
+    else
+    {
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="list-group">
+                    @foreach (var b in threads)
+                    {
+                        var count = Svc.MessagesFor(b.Id).Count;
+                        <button type="button" class="list-group-item list-group-item-action @(b.Id == selected.Id ? "active" : "")"
+                                @onclick="() => chatBookingId = b.Id">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <strong>@Svc.ServiceName(b.ServiceId)</strong>
+                                @if (count > 0)
+                                {
+                                    <span class="badge rounded-pill @(b.Id == selected.Id ? "bg-light text-success" : "bg-success")">@count</span>
+                                }
+                            </div>
+                            <div class="small">@Day(b.ScheduledDate) · @StatusText(b.Status)</div>
+                            <div class="small">Crew: @Svc.UserName(b.CrewMemberId)</div>
+                        </button>
+                    }
+                </div>
             </div>
-        }
-    </div>
+            <div class="col-md-8">
+                <MessageThread @key="selected.Id" BookingId="selected.Id" OtherPartyName="@Svc.UserName(selected.CrewMemberId)" />
+            </div>
+        </div>
+    }
 
     <!-- REQ-8: Reviews and service problems -->
     <h2 class="h4 mt-4">Completed Services</h2>
@@ -315,6 +344,9 @@ else
 
 @code {
     private User? Me => Svc.CurrentUser;
+
+    // which crew conversation is open in Messages with Your Crew
+    private int chatBookingId;
 
     private string? message;
     private bool isError;
