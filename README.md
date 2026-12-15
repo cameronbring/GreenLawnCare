@@ -23,3 +23,10 @@ Data is stored in memory and resets each time the app restarts.
 ## Requirements covered
 REQ-1 accounts and properties · REQ-2 quotes · REQ-3 booking and plans · REQ-4 scheduling, 48-hour rule, crew assignment ·
 REQ-5 crew jobs and photos · REQ-6 admin services/prices/users · REQ-7 invoices and payments · REQ-8 reviews, claims, and messages between customers and their crew (UC-14)
+
+## Testing Performed
+- Submitted a quote to request Chicago as the city in which an error was shown because it was outside of the area
+- Changed requested city to Fargo and it was successful
+- Logged in as residential customer to show booking a service
+- Checked the "My Service Schedule" to show that the booking was confirmed and showed the 48 hour rule
+- Showed that appointments more than 48 hours away were able to be changed and cancelled
