@@ -30,3 +30,11 @@ REQ-5 crew jobs and photos · REQ-6 admin services/prices/users · REQ-7 invoice
 - Logged in as residential customer to show booking a service
 - Checked the "My Service Schedule" to show that the booking was confirmed and showed the 48 hour rule
 - Showed that appointments more than 48 hours away were able to be changed and cancelled
+- Logged in as office staff and responded to the Fargo quote request under "Quote Requests" by entering a price and a note
+- Checked "Customer Records" to show that office staff can edit and update customer information
+- Rescheduled a visit under "Service Schedule" to show that office staff can move appointments
+- Logged in as a manager and assigned a crew member to the Weed Control booking under "Service Schedule"
+- Opened "Service Claims" and clicked "Redo" on the open claim for the missed strip of grass
+- Logged in as a technician and located the Fertilization job under "My Jobs"
+- Started the job and added before and after photos to record that photos were taken
+- Marked the job as complete and confirmed completion
