@@ -38,3 +38,11 @@ REQ-5 crew jobs and photos · REQ-6 admin services/prices/users · REQ-7 invoice
 - Logged in as a technician and located the Fertilization job under "My Jobs"
 - Started the job and added before and after photos to record that photos were taken
 - Marked the job as complete and confirmed completion
+
+## Reed Krueger – Individual Contributions
+
+- **Requirements:** Researched competing lawn care applications and completed Section 2 (General Description) of the SRS.
+- **User Stories:** Supported US-1, US-2, and US-3, covering customer registration, account information updates, and commercial property management.
+- **Fixes:** Revised the SRS based on instructor feedback by separating services and quotes, clarifying property management, and grouping user roles.
+- **Testing:** Reviewed customer registration, contact information editing, property address updates, and commercial property management.
+- **Application Demo:** Demonstrated editing Sarah Johnson's contact information and property address, enabling auto-pay, and viewing multiple properties under the Fargo Mall commercial account.
